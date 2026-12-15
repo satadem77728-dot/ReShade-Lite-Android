@@ -22,19 +22,14 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Generate Full Android Project & Build APK
+      - name: Build ReShade Lite APK
         run: |
           mkdir -p app/src/main/java/com/reshade/lite/android
           echo "android.useAndroidX=true" > gradle.properties
 
           cat << 'EOF' > settings.gradle
-          pluginManagement {
-              repositories { google(); mavenCentral(); gradlePluginPortal() }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories { google(); mavenCentral() }
-          }
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
           rootProject.name = "ReShadeLite"
           include ':app'
           EOF
@@ -54,25 +49,12 @@ jobs:
           android {
               namespace 'com.reshade.lite.android'
               compileSdk 34
-              defaultConfig {
-                  applicationId "com.reshade.lite.android"
-                  minSdk 24
-                  targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
-              }
-              buildTypes {
-                  release { minifyEnabled false }
-              }
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
+              defaultConfig { applicationId "com.reshade.lite.android"; minSdk 24; targetSdk 34; versionCode 1; versionName "1.0" }
+              buildTypes { release { minifyEnabled false } }
+              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
               kotlinOptions { jvmTarget = '17' }
           }
-          dependencies {
-              implementation 'androidx.core:core-ktx:1.12.0'
-          }
+          dependencies { implementation 'androidx.core:core-ktx:1.12.0' }
           EOF
 
           cat << 'EOF' > app/src/main/AndroidManifest.xml
@@ -80,96 +62,47 @@ jobs:
           <manifest xmlns:android="http://android.com">
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <application
-                  android:label="ReShade Lite"
-                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
+              <application android:label="ReShade Lite" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
-                  <service
-                      android:name=".OverlayService"
-                      android:exported="false" />
+                  <service android:name=".OverlayService" android:exported="false" />
               </application>
           </manifest>
           EOF
 
           cat << 'EOF' > app/src/main/java/com/reshade/lite/android/MainActivity.kt
           package com.reshade.lite.android
-
-          import android.app.Activity
-          import android.content.Intent
-          import android.graphics.Color
-          import android.net.Uri
-          import android.os.Build
-          import android.os.Bundle
-          import android.provider.Settings
-          import android.view.Gravity
-          import android.widget.Button
-          import android.widget.LinearLayout
-          import android.widget.TextView
-          import android.widget.Toast
+          import android.app.Activity; import android.content.Intent; import android.graphics.Color; import android.net.Uri
+          import android.os.Build; import android.os.Bundle; import android.provider.Settings; import android.view.Gravity
+          import android.widget.Button; import android.widget.LinearLayout; import android.widget.TextView; import android.widget.Toast
 
           class MainActivity : Activity() {
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-
-                  val layout = LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL
-                      gravity = Gravity.CENTER
-                      setBackgroundColor(Color.parseColor("#121212"))
-                      setPadding(48, 48, 48, 48)
-                  }
-
-                  val title = TextView(this).apply {
-                      text = "ReShade Lite Android"
-                      textSize = 24f
-                      setTextColor(Color.WHITE)
-                      gravity = Gravity.CENTER
-                  }
-
-                  val subtitle = TextView(this).apply {
-                      text = "Filter Kontras HDR & Vignette Sinematik untuk Semua Game"
-                      textSize = 14f
-                      setTextColor(Color.LTGRAY)
-                      gravity = Gravity.CENTER
-                      setPadding(0, 16, 0, 48)
-                  }
-
+                  val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#121212")); setPadding(48, 48, 48, 48) }
+                  val title = TextView(this).apply { text = "ReShade Lite Android"; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER }
+                  val sub = TextView(this).apply { text = "Filter Kontras HDR & Vignette untuk Semua Game"; textSize = 14f; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER; setPadding(0, 16, 0, 48) }
                   val btnStart = Button(this).apply {
-                      text = "AKTIFKAN OVERLAY RESHADE"
-                      setBackgroundColor(Color.parseColor("#00C853"))
-                      setTextColor(Color.WHITE)
+                      text = "AKTIFKAN RESHADE"; setBackgroundColor(Color.parseColor("#00C853")); setTextColor(Color.WHITE)
                       setOnClickListener {
                           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
-                              val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
-                              startActivity(intent)
-                              Toast.makeText(this@MainActivity, "Izinkan tampil di atas aplikasi lain, lalu tekan lagi", Toast.LENGTH_LONG).show()
+                              startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                              Toast.makeText(this@MainActivity, "Izinkan overlay lalu tekan lagi", Toast.LENGTH_LONG).show()
                           } else {
                               startService(Intent(this@MainActivity, OverlayService::class.java))
-                              Toast.makeText(this@MainActivity, "ReShade Aktif! Buka game kamu sekarang.", Toast.LENGTH_SHORT).show()
+                              Toast.makeText(this@MainActivity, "ReShade Aktif!", Toast.LENGTH_SHORT).show()
                           }
                       }
                   }
-
                   val btnStop = Button(this).apply {
-                      text = "MATIKAN OVERLAY"
-                      setBackgroundColor(Color.parseColor("#D50000"))
-                      setTextColor(Color.WHITE)
-                      setOnClickListener {
-                          stopService(Intent(this@MainActivity, OverlayService::class.java))
-                          Toast.makeText(this@MainActivity, "ReShade Dimatikan", Toast.LENGTH_SHORT).show()
-                      }
+                      text = "MATIKAN RESHADE"; setBackgroundColor(Color.parseColor("#D50000")); setTextColor(Color.WHITE)
+                      setOnClickListener { stopService(Intent(this@MainActivity, OverlayService::class.java)); Toast.makeText(this@MainActivity, "ReShade Mati", Toast.LENGTH_SHORT).show() }
                   }
-
-                  layout.addView(title)
-                  layout.addView(subtitle)
-                  layout.addView(btnStart)
-                  layout.addView(btnStop)
+                  layout.addView(title); layout.addView(sub); layout.addView(btnStart); layout.addView(btnStop)
                   setContentView(layout)
               }
           }
@@ -177,120 +110,56 @@ jobs:
 
           cat << 'EOF' > app/src/main/java/com/reshade/lite/android/OverlayService.kt
           package com.reshade.lite.android
-
-          import android.app.Service
-          import android.content.Context
-          import android.content.Intent
-          import android.graphics.*
-          import android.os.Build
-          import android.os.IBinder
-          import android.view.Gravity
-          import android.view.View
-          import android.view.WindowManager
-          import android.widget.Button
-          import android.widget.Toast
+          import android.app.Service; import android.content.Context; import android.content.Intent; import android.graphics.*
+          import android.os.Build; import android.os.IBinder; import android.view.Gravity; import android.view.View; import android.view.WindowManager
+          import android.widget.Button; import android.widget.Toast
 
           class OverlayService : Service() {
-              private lateinit var windowManager: WindowManager
-              private lateinit var shaderView: ShaderOverlayView
-              private lateinit var floatingBtn: Button
-              private var currentPreset = 0
-
+              private lateinit var wm: WindowManager
+              private lateinit var shaderView: ShaderView
+              private lateinit var btn: Button
+              private var preset = 0
               override fun onBind(intent: Intent?): IBinder? = null
 
               override fun onCreate() {
                   super.onCreate()
-                  windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-
-                  val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                  else
-                      WindowManager.LayoutParams.TYPE_PHONE
-
-                  shaderView = ShaderOverlayView(this)
-                  val filterParams = WindowManager.LayoutParams(
-                      WindowManager.LayoutParams.MATCH_PARENT,
-                      WindowManager.LayoutParams.MATCH_PARENT,
-                      overlayType,
-                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                              WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                              WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                      PixelFormat.TRANSLUCENT
-                  )
-                  windowManager.addView(shaderView, filterParams)
-
-                  floatingBtn = Button(this).apply {
-                      text = "RS: HDR"
-                      textSize = 11f
-                      setBackgroundColor(Color.argb(170, 20, 20, 20))
-                      setTextColor(Color.CYAN)
+                  wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+                  val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
+                  shaderView = ShaderView(this)
+                  wm.addView(shaderView, WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT))
+                  btn = Button(this).apply {
+                      text = "RS: HDR"; textSize = 11f; setBackgroundColor(Color.argb(170, 20, 20, 20)); setTextColor(Color.CYAN)
                       setOnClickListener {
-                          currentPreset = (currentPreset + 1) % 4
-                          shaderView.setPreset(currentPreset)
+                          preset = (preset + 1) % 4; shaderView.setPreset(preset)
                           val names = listOf("RS: HDR", "RS: WARM", "RS: NIGHT", "RS: OFF")
-                          text = names[currentPreset]
-                          Toast.makeText(this@OverlayService, "Preset: ${names[currentPreset]}", Toast.LENGTH_SHORT).show()
+                          text = names[preset]; Toast.makeText(this@OverlayService, names[preset], Toast.LENGTH_SHORT).show()
                       }
                   }
+                  wm.addView(btn, WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; x = 20; y = 120 })
+              }
 
-                  val btnParams = WindowManager.LayoutParams(
-                      WindowManager.LayoutParams.WRAP_CONTENT,
-                      WindowManager.LayoutParams.WRAP_CONTENT,
-                      overlayType,
-                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                      PixelFormat.TRANSLUCENT
-                  ).apply {
-                      gravity = Gravity.TOP or Gravity.START
-                      x = 20
-                      y = 120
-}
-windowManager.addView(floatingBtn, btnParams)
-}
-override fun onDestroy() {
-super.onDestroy()
-if (::shaderView.isInitialized) windowManager.removeView(shaderView)
-if (::floatingBtn.isInitialized) windowManager.removeView(floatingBtn)
-}
-class ShaderOverlayView(context: Context) : View(context) {
-private var preset = 0
-private val paint = Paint()
-fun setPreset(p: Int) {
-preset = p
-invalidate()
-}
-override fun onDraw(canvas: Canvas) {
-super.onDraw(canvas)
-val w = width.toFloat()
-val h = height.toFloat()
-if (w <= 0 || h <= 0 || preset == 3) return
-val radius = Math.max(w, h) * 0.72f
-val edgeAlpha = when (preset) {
-0 -> 85
-1 -> 95
-2 -> 140
-else -> 0
-}
-val radial = RadialGradient(
-w / 2f, h / 2f, radius,
-intArrayOf(Color.TRANSPARENT, Color.argb(edgeAlpha, 0, 0, 0)),
-floatArrayOf(0.55f, 1.0f),
-Shader.TileMode.CLAMP
-)
-paint.shader = radial
-canvas.drawRect(0f, 0f, w, h, paint)
-paint.shader = null
-when (preset) {
-0 -> canvas.drawColor(Color.argb(14, 0, 180, 255))
-1 -> canvas.drawColor(Color.argb(24, 255, 165, 40))
-2 -> canvas.drawColor(Color.argb(45, 10, 15, 35))
-}
-}
-}
-}
-EOF
-gradle assembleDebug
-- name: Upload APK
-uses: actions/upload-artifact@v4
-with:
-name: ReShade-Lite-APK
-path: app/build/outputs/apk/debug/app-debug.apk
+              override fun onDestroy() { super.onDestroy(); if (::shaderView.isInitialized) wm.removeView(shaderView); if (::btn.isInitialized) wm.removeView(btn) }
+
+              class ShaderView(c: Context) : View(c) {
+                  private var p = 0; private val paint = Paint()
+                  fun setPreset(v: Int) { p = v; invalidate() }
+                  override fun onDraw(canvas: Canvas) {
+                      super.onDraw(canvas)
+                      val w = width.toFloat(); val h = height.toFloat()
+                      if (w <= 0 || h <= 0 || p == 3) return
+                      val edge = when (p) { 0 -> 85; 1 -> 95; 2 -> 140; else -> 0 }
+                      paint.shader = RadialGradient(w / 2f, h / 2f, Math.max(w, h) * 0.72f, intArrayOf(Color.TRANSPARENT, Color.argb(edge, 0, 0, 0)), floatArrayOf(0.55f, 1.0f), Shader.TileMode.CLAMP)
+                      canvas.drawRect(0f, 0f, w, h, paint); paint.shader = null
+                      when (p) { 0 -> canvas.drawColor(Color.argb(14, 0, 180, 255)); 1 -> canvas.drawColor(Color.argb(24, 255, 165, 40)); 2 -> canvas.drawColor(Color.argb(45, 10, 15, 35)) }
+                  }
+              }
+          }
+          EOF
+
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReShade-Lite-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
