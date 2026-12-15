@@ -24,6 +24,8 @@ jobs:
 
       - name: Generate Gradle Project & Build APK
         run: |
+          echo "android.useAndroidX=true" > gradle.properties
+
           cat << 'EOF' > settings.gradle
           pluginManagement {
               repositories { google(); mavenCentral(); gradlePluginPortal() }
